@@ -5,7 +5,7 @@ from typing import Any
 import FreeCAD
 import FreeCADGui
 
-from .gui_dispatch import _flush_gui_events
+from .gui_dispatch import _flush_gui_events, _wait_for_view_settled
 
 
 _VIEW_DISPATCH = {
@@ -75,12 +75,19 @@ def apply_view_orientation(view: Any, view_name: str) -> None:
 
 def save_active_screenshot(
     save_path: str,
-    view_name: str = "Isometric",
+    view_name: str | None = "Isometric",
     width: int | None = None,
     height: int | None = None,
     focus_object: str | None = None,
+    reframe: bool = True,
 ):
     """Save a PNG of the active view to ``save_path``.
+
+    By default the camera is reframed for the shot: the orientation is set to
+    ``view_name`` and the scene is fit to the view (``fitAll`` / fit selection).
+    Pass ``view_name=None`` to leave the orientation untouched and
+    ``reframe=False`` to leave the zoom/pan untouched, so the screenshot
+    faithfully captures whatever camera the caller's code has set up.
 
     Returns ``True`` on success, or an error string on failure (preserves the
     legacy GUI-handler return contract).
@@ -90,7 +97,8 @@ def save_active_screenshot(
         if not hasattr(view, "saveImage"):
             return "Current view does not support screenshots"
 
-        apply_view_orientation(view, view_name)
+        if view_name is not None:
+            apply_view_orientation(view, view_name)
 
         focused_selection = False
 
@@ -104,12 +112,14 @@ def save_active_screenshot(
                 focused_selection = True
                 _flush_gui_events()
                 FreeCADGui.Selection.clearSelection()
-            else:
+            elif reframe:
                 view.fitAll()
-        else:
+        elif reframe:
             view.fitAll()
 
-        _flush_gui_events()
+        # Wait out any view-orientation / fit animation (and animations started
+        # by the caller's own code) so the capture is never a mid-transition frame.
+        _wait_for_view_settled(view)
         resolved_width, resolved_height = _resolve_screenshot_size(view, width, height)
         view.saveImage(save_path, resolved_width, resolved_height, "Current")
 

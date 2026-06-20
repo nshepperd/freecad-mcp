@@ -91,6 +91,48 @@ def _flush_gui_events(delay_ms: int = 20) -> None:
         app.processEvents(flags, delay_ms)
 
 
+def _wait_for_view_settled(
+    view: Any,
+    timeout_ms: int = 2000,
+    poll_ms: int = 20,
+    stable_polls: int = 2,
+) -> None:
+    """Block until the 3D view's camera stops moving (animation finished).
+
+    FreeCAD animates view-orientation changes (``viewFront`` etc.) and fits, so
+    capturing immediately yields a confusing mid-transition frame. This polls
+    the serialized camera state, pumping GUI events between samples so the
+    in-progress animation advances, and returns once the camera is unchanged
+    for ``stable_polls`` consecutive samples (settled) or ``timeout_ms`` elapses.
+
+    Falls back to a single flush if the camera can't be read (e.g. a view type
+    without ``getCamera``). When nothing is animating this returns after the
+    minimum couple of polls, so the common static-camera case stays cheap.
+    """
+    try:
+        prev = view.getCamera()
+    except Exception:
+        _flush_gui_events()
+        return
+
+    stable = 0
+    waited = 0
+    while waited < timeout_ms:
+        _flush_gui_events(poll_ms)
+        waited += poll_ms
+        try:
+            cur = view.getCamera()
+        except Exception:
+            return
+        if cur == prev:
+            stable += 1
+            if stable >= stable_polls:
+                return
+        else:
+            stable = 0
+            prev = cur
+
+
 def process_gui_tasks(reschedule: bool = True) -> None:
     """Drain queued GUI-thread callables and optionally reschedule.
 

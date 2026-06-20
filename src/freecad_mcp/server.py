@@ -316,16 +316,31 @@ def execute_code_async(ctx: Context, code: str) -> list[TextContent]:
 
 
 @mcp.tool()
-def execute_code(ctx: Context, code: str) -> list[TextContent | ImageContent]:
+def execute_code(
+    ctx: Context,
+    code: str,
+    view: Literal[
+        "Isometric", "Front", "Top", "Right", "Back", "Left", "Bottom", "Dimetric", "Trimetric"
+    ]
+    | None = None,
+) -> list[TextContent | ImageContent]:
     """Execute arbitrary Python code in FreeCAD.
+
+    The returned screenshot captures the active view *as-is*, so it reflects
+    whatever camera your code leaves in place (e.g. if your code calls
+    `Gui.ActiveDocument.ActiveView.viewFront()` / `.fitAll()`, the screenshot
+    shows that). The camera is not reset.
 
     Args:
         code: The Python code to execute.
+        view: Optional standard orientation to reframe to for the screenshot
+            (e.g. "Isometric"); fits all objects in the view. Omit to capture
+            the current view as-is without touching the camera.
 
     Returns:
-        A message indicating the success or failure of the code execution, the output of the code execution, and a screenshot of the object.
+        A message indicating the success or failure of the code execution, the output of the code execution, and a screenshot of the active view.
     """
-    return execute_code_operation(get_freecad_connection(), state.only_text_feedback, code)
+    return execute_code_operation(get_freecad_connection(), state.only_text_feedback, code, view)
 
 
 @mcp.tool()

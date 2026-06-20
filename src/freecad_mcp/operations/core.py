@@ -92,6 +92,7 @@ def execute_code_operation(
     freecad: FreeCADConnection,
     only_text_feedback: bool,
     code: str,
+    view: str | None = None,
 ) -> ToolResponse:
     try:
         res = freecad.execute_code(code)
@@ -100,7 +101,16 @@ def execute_code_operation(
             # Only attempt screenshot when code completed and screenshots are wanted.
             # Skipping on failure avoids a second hanging call while the worker thread
             # may still be running.
-            screenshot = None if only_text_feedback else freecad.get_active_screenshot()
+            #
+            # Capture the current view as-is so the screenshot faithfully reflects
+            # whatever camera the executed code set up. When `view` is given,
+            # reframe to that standard orientation instead (for a one-off overview).
+            if only_text_feedback:
+                screenshot = None
+            elif view is not None:
+                screenshot = freecad.get_active_screenshot(view_name=view, reframe=True)
+            else:
+                screenshot = freecad.get_active_screenshot(view_name=None, reframe=False)
             return add_screenshot_if_available(response, screenshot, only_text_feedback)
         return text_response(f"Failed to execute code: {res['error']}")
     except Exception as e:

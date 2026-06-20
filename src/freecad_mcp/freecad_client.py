@@ -68,13 +68,16 @@ class FreeCADConnection:
 
     def get_active_screenshot(
         self,
-        view_name: str = "Isometric",
+        view_name: str | None = "Isometric",
         width: int | None = None,
         height: int | None = None,
         focus_object: str | None = None,
+        reframe: bool = True,
     ) -> str | None:
         try:
-            return self.server.get_active_screenshot(view_name, width, height, focus_object)
+            return self.server.get_active_screenshot(
+                view_name, width, height, focus_object, reframe
+            )
         except Exception as e:
             logger.error(f"Error getting screenshot: {e}")
             return None

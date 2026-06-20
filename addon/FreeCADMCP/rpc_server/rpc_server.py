@@ -210,12 +210,17 @@ class FreeCADRPC:
 
     def get_active_screenshot(
         self,
-        view_name: str = "Isometric",
+        view_name: str | None = "Isometric",
         width: int | None = None,
         height: int | None = None,
         focus_object: str | None = None,
+        reframe: bool = True,
     ) -> str:
         """Get a screenshot of the active view as a base64-encoded PNG string.
+
+        With the defaults the camera is reframed for the shot. Pass
+        ``view_name=None`` and ``reframe=False`` to capture the current view
+        as-is without disturbing the caller's camera.
 
         Returns None if the active view does not support screenshots
         (e.g., TechDraw or Spreadsheet workbench).
@@ -234,7 +239,9 @@ class FreeCADRPC:
                     f"MCP RPC: view type '{view_type}' does not support screenshots\n"
                 )
                 return False
-            return save_active_screenshot(tmp_path, view_name, width, height, focus_object)
+            return save_active_screenshot(
+                tmp_path, view_name, width, height, focus_object, reframe
+            )
 
         try:
             res = dispatch_to_gui(task)
@@ -340,12 +347,15 @@ class FreeCADRPC:
     def _save_active_screenshot(
         self,
         save_path: str,
-        view_name: str = "Isometric",
+        view_name: str | None = "Isometric",
         width: int | None = None,
         height: int | None = None,
         focus_object: str | None = None,
+        reframe: bool = True,
     ):
-        return save_active_screenshot(save_path, view_name, width, height, focus_object)
+        return save_active_screenshot(
+            save_path, view_name, width, height, focus_object, reframe
+        )
 
 
 def start_rpc_server(port=9875):
