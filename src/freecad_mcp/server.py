@@ -63,6 +63,17 @@ mcp = FastMCP(
 )
 
 
+# NOTE: every @mcp.tool below is declared with structured_output=False on purpose.
+# These tools have return type annotations (e.g. -> list[TextContent | ImageContent]),
+# which makes FastMCP auto-enable structured output and emit a `structuredContent`
+# JSON copy of the result alongside the normal `content` blocks. Some MCP clients
+# (notably Claude Code) prioritize `structuredContent` and discard `content`, which
+# flattens ImageContent screenshots into base64 *text* — costing ~20k tokens and
+# preventing the model from actually seeing the image. Disabling structured output
+# sends only the model-facing `content` array, so screenshots render natively.
+# See https://github.com/anthropics/claude-code/issues/31208
+
+
 def get_freecad_connection() -> FreeCADConnection:
     """Get or create a persistent FreeCAD connection"""
     if state.freecad_connection is None:
@@ -76,7 +87,7 @@ def get_freecad_connection() -> FreeCADConnection:
     return state.freecad_connection
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 def create_document(ctx: Context, name: str) -> list[TextContent]:
     """Create a new document in FreeCAD.
 
@@ -97,7 +108,7 @@ def create_document(ctx: Context, name: str) -> list[TextContent]:
     return create_document_operation(get_freecad_connection(), name)
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 def create_object(
     ctx: Context,
     doc_name: str,
@@ -233,7 +244,7 @@ def create_object(
     )
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 def edit_object(
     ctx: Context, doc_name: str, obj_name: str, obj_properties: dict[str, Any]
 ) -> list[TextContent | ImageContent]:
@@ -257,7 +268,7 @@ def edit_object(
     )
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 def delete_object(ctx: Context, doc_name: str, obj_name: str) -> list[TextContent | ImageContent]:
     """Delete an object in FreeCAD.
 
@@ -276,7 +287,7 @@ def delete_object(ctx: Context, doc_name: str, obj_name: str) -> list[TextConten
     )
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 def execute_code_async(ctx: Context, code: str) -> list[TextContent]:
     """Execute Python code in FreeCAD without waiting for completion.
 
@@ -315,7 +326,7 @@ def execute_code_async(ctx: Context, code: str) -> list[TextContent]:
     return execute_code_async_operation(get_freecad_connection(), code)
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 def execute_code(
     ctx: Context,
     code: str,
@@ -343,7 +354,7 @@ def execute_code(
     return execute_code_operation(get_freecad_connection(), state.only_text_feedback, code, view)
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 def get_view(
     ctx: Context,
     view_name: Literal["Isometric", "Front", "Top", "Right", "Back", "Left", "Bottom", "Dimetric", "Trimetric"],
@@ -375,7 +386,7 @@ def get_view(
     return get_view_operation(get_freecad_connection(), view_name, width, height, focus_object)
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 def insert_part_from_library(ctx: Context, relative_path: str) -> list[TextContent | ImageContent]:
     """Insert a part from the parts library addon.
 
@@ -392,7 +403,7 @@ def insert_part_from_library(ctx: Context, relative_path: str) -> list[TextConte
     )
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 def get_objects(ctx: Context, doc_name: str) -> list[TextContent | ImageContent]:
     """Get all objects in a document.
     You can use this tool to get the objects in a document to see what you can check or edit.
@@ -406,7 +417,7 @@ def get_objects(ctx: Context, doc_name: str) -> list[TextContent | ImageContent]
     return get_objects_operation(get_freecad_connection(), state.only_text_feedback, doc_name)
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 def get_object(ctx: Context, doc_name: str, obj_name: str) -> list[TextContent | ImageContent]:
     """Get an object from a document.
     You can use this tool to get the properties of an object to see what you can check or edit.
@@ -426,14 +437,14 @@ def get_object(ctx: Context, doc_name: str, obj_name: str) -> list[TextContent |
     )
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 def get_parts_list(ctx: Context) -> list[TextContent]:
     """Get the list of parts in the parts library addon.
     """
     return get_parts_list_operation(get_freecad_connection())
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 def reload_document(ctx: Context, doc_name: str) -> list[TextContent]:
     """Close and re-open a document to pick up external file changes.
 
@@ -462,7 +473,7 @@ def reload_document(ctx: Context, doc_name: str) -> list[TextContent]:
     return reload_document_operation(get_freecad_connection(), doc_name)
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 def list_documents(ctx: Context) -> list[TextContent]:
     """Get the list of open documents in FreeCAD.
 
@@ -472,7 +483,7 @@ def list_documents(ctx: Context) -> list[TextContent]:
     return list_documents_operation(get_freecad_connection())
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 def run_fem_analysis(
     ctx: Context,
     doc_name: str,
